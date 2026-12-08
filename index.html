@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Viamão – Progresso</title>
+<meta name="claude:search" content="Painel simples e compartilhado para acompanhar a implantação de um aplicativo de congregação em etapas. Cada participante marca as tarefas concluídas e todos veem o progresso geral, o prazo e quem atualizou. Parece uma lista de verificação de equipe com barra de progresso.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE calmo e prático, para irmãos ocupados no celular
+   IDEA uma folha de verificação da equipe presa no quadro
+   PICTURE barra de progresso grande + lista de etapas que se marca
+   COLOUR branco, tinta escura, azul-petróleo, amarelo só no destaque
+   TYPE Manrope; LAYOUT uma coluna, mobile primeiro */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f8,#0d1416);--card:light-dark(#fff,#152024);--ink:light-dark(#14161a,#e8eef0);--mut:light-dark(#5b6670,#9aa9b0);--line:light-dark(#e2e6e8,#24343a);--tl:light-dark(#0b5d63,#4fb3ba);--y:#ffd84a;--ok:light-dark(#0b5d63,#4fb3ba)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+<style>
+.top{background:var(--tl);color:#fff;border-radius:18px;padding:22px 20px}
+.top h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.05;font-weight:800;text-wrap:balance}
+.top p{margin:6px 0 0;opacity:.9;font-size:15px}
+.big{display:flex;align-items:baseline;gap:10px;margin-top:16px;flex-wrap:wrap}
+.pct{font-size:clamp(44px,12vw,64px);font-weight:800;line-height:1}
+.bar{height:14px;background:rgba(255,255,255,.25);border-radius:9px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--y);width:0;transition:width .5s}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{background:rgba(255,255,255,.16);border-radius:99px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.who{display:flex;align-items:center;gap:10px;margin:16px 2px 6px;flex-wrap:wrap}
+.who label{font-weight:700;font-size:15px}
+select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.st{font-size:14px;color:var(--mut);margin:4px 2px 0}
+</style>
+<header class="top">
+  <h1>App Viamão – progresso das etapas</h1>
+  <p>Meta: tudo lançado em 15 dias, até <b>23/12/2026</b>.</p>
+  <div class="big"><span class="pct" id="pct">0%</span><span id="cnt">0 de 0 tarefas</span></div>
+  <div class="bar"><i id="pbar"></i></div>
+  <div class="meta"><span class="chip" id="dias">–</span><span class="chip" id="feitas">–</span></div>
+</header>
+<style>
+.av{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--y);border-radius:14px;padding:14px 16px;margin-top:14px}
+.av h2{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.av p{margin:0;white-space:pre-wrap;font-size:15px}
+.av small{display:block;color:var(--mut);font-size:13px;margin-top:6px}
+.av textarea{width:100%;min-height:100px;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn{font:inherit;font-size:14px;font-weight:700;border:0;border-radius:10px;padding:8px 14px;min-height:40px;background:var(--tl);color:#fff;cursor:pointer}
+.btn.l{background:transparent;color:var(--tl);border:1px solid var(--line)}
+</style>
+<section class="av" id="av"><h2>📌 Observações do Jedson <button class="btn l" id="edAv" hidden>Editar</button></h2>
+<p id="avTx">Nenhuma observação no momento.</p><small id="avEm"></small>
+<div id="avEd" hidden><textarea id="avIn" placeholder="Escreva aqui avisos, orientações ou respostas a dúvidas"></textarea>
+<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="svAv">Salvar</button><button class="btn l" id="cxAv">Cancelar</button></div></div></section>
+
+<div class="who"><label for="nome">Quem está marcando?</label>
+<select id="nome"><option value="">Escolha seu nome</option></select></div>
+<p class="st" id="status">Carregando…</p>
+
+<style>
+.et{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.eh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.et h2{margin:0;font-size:19px;line-height:1.2}
+.rs{color:var(--mut);font-size:14px;margin-top:3px}
+.bd{font-size:13px;font-weight:700;border-radius:99px;padding:4px 10px;white-space:nowrap;flex:none}
+.b0{background:light-dark(#eef1f2,#24343a);color:var(--mut)}.b1{background:#fff1b8;color:#5a4500}.b2{background:var(--ok);color:#fff}
+.mini{height:6px;background:var(--line);border-radius:4px;margin:12px 0 4px;overflow:hidden}.mini i{display:block;height:100%;background:var(--ok)}
+.sub{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer;min-height:44px}
+.sub:first-of-type{border-top:0}
+.sub input{width:24px;height:24px;accent-color:var(--tl);flex:none;margin:1px 0 0;cursor:pointer}
+.sub input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.sub.on span{color:var(--mut);text-decoration:line-through}
+.sub small{display:block;color:var(--mut);font-size:13px;text-decoration:none}
+.nx{border-style:dashed}
+.ft{font-size:13px;color:var(--mut);margin-top:22px;text-align:center}
+</style>
+<main id="lista"></main>
+<style>
+.obs{background:light-dark(#fffbe6,#26230f);border:1px solid light-dark(#f0dc8a,#4a4220);border-radius:16px;padding:16px;margin-top:18px}
+.obs h2{margin:0 0 8px;font-size:19px}
+#obsTxt{white-space:pre-wrap;margin:0;font-size:16px}
+#obsTxt.vazio{color:var(--mut);font-style:italic}
+.obsm{font-size:13px;color:var(--mut);margin-top:8px}
+textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:10px}
+.btn{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--tl);color:#fff;cursor:pointer;margin-top:10px}
+.btn.sec{background:transparent;color:var(--tl);border:1px solid var(--tl);margin-left:8px}
+.btn:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+</style>
+<section class="obs">
+  <h2>📌 Observações do Jedson</h2>
+  <p id="obsTxt" class="vazio">Nenhuma observação por enquanto.</p>
+  <div class="obsm" id="obsMeta"></div>
+  <div id="obsEd" hidden><input id="obsPin" type="password" inputmode="numeric" placeholder="Código do Jedson" style="font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:10px;width:180px;min-height:44px"><textarea id="obsIn" placeholder="Escreva aqui avisos ou orientações para todos…"></textarea>
+  <button class="btn" id="obsSalvar" type="button">Salvar</button><button class="btn sec" id="obsCanc" type="button">Cancelar</button></div>
+  <button class="btn sec" id="obsEditar" type="button" style="margin-left:0" hidden>Editar observações</button>
+</section>
+<p class="ft">Toque numa tarefa para marcar ou desmarcar. Todos veem a mesma lista em tempo real.</p>
+</div>
+
+<script>
+{
+const ETAPAS=[
+ {id:"discursos",t:"1. Discursos públicos",r:"Mateus (ADM)",s:["Cadastrar o Mateus como ADM","Dar acesso para inserir os oradores","Oradores e discursos lançados"]},
+ {id:"mwb",t:"2. Partes de meio de semana",r:"Valmir (ADM) + ajudante",s:["Cadastrar o Valmir como ADM","Definir ajudante (Gabriel, Alexandre ou Vinícius)","Designações lançadas no sistema"]},
+ {id:"publicadores",t:"3. Cadastro dos publicadores",r:"Dênis ou designado",s:["Definir quem vai cadastrar","Cadastrar os 20+ publicadores"]},
+ {id:"anuncios",t:"4. Quadro de anúncios",r:"Benedito (apoio: Xandão)",s:["Verificar quais anúncios devem constar","Anexar os arquivos digitais no app"]},
+ {id:"campo",t:"5. Programação de campo",r:"Valmir / Comissão de Serviço",s:["Comissão decide a programação","Lançar dias e horários de saída","Designar irmãs quando não houver varão"]},
+ {id:"mapas",t:"Próxima etapa: Mapas",r:"Depois das etapas 1 a 5",s:["Conectar ao app os mapas existentes"],nx:true}
+];
+const NOMES=["Jedson","Dênis","Valmir","Benedito","Mateus","Xandão","Gabriel","Alexandre","Vinícius"];
+const PRAZO=new Date(2026,11,23);
+let estado={},db=null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sel=$("nome");
+sel.innerHTML+=NOMES.map(n=>`<option>${esc(n)}</option>`).join("");
+try{sel.value=localStorage.getItem("viamao_nome")||""}catch(e){}
+let aviso="";
+const vEd=()=>{$("edAv").hidden=sel.value!=="Jedson"};
+sel.onchange=()=>{try{localStorage.setItem("viamao_nome",sel.value)}catch(e){};vEd()};
+vEd();
+$("edAv").onclick=()=>{$("avIn").value=aviso;$("avEd").hidden=false;$("avTx").hidden=true;$("avIn").focus()};
+$("cxAv").onclick=()=>{$("avEd").hidden=true;$("avTx").hidden=false};
+$("svAv").onclick=async()=>{
+ if(!db)return;const tx=$("avIn").value.trim();
+ try{await db.doc("avisos/geral").set({tx,t:Date.now()});$("avEd").hidden=true;$("avTx").hidden=false;$("status").textContent="Observação salva ✓"}
+ catch(e){$("status").textContent="Só o Jedson (dono do app) pode editar as observações."}
+};
+
+function quando(ms){if(!ms)return"";const d=new Date(ms);return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+
+function render(){
+ let tot=0,ok=0,etOk=0;
+ $("lista").innerHTML=ETAPAS.map(e=>{
+  const st=estado[e.id]||{};const ch=st.c||[];
+  const n=e.s.filter((_,i)=>ch[i]&&ch[i].v).length;
+  tot+=e.s.length;ok+=n;if(n===e.s.length)etOk++;
+  const b=n===0?["b0","Pendente"]:n<e.s.length?["b1","Em andamento"]:["b2","Feito ✓"];
+  return `<section class="et${e.nx?" nx":""}"><div class="eh"><div><h2>${esc(e.t)}</h2><div class="rs">Responsável: ${esc(e.r)}</div></div><span class="bd ${b[0]}">${b[1]}</span></div>
+  <div class="mini"><i style="width:${Math.round(n/e.s.length*100)}%"></i></div>
+  ${e.s.map((s,i)=>{const c=ch[i]||{};return `<label class="sub${c.v?" on":""}"><input type="checkbox" data-e="${e.id}" data-i="${i}"${c.v?" checked":""}${db?"":" disabled"}><span>${esc(s)}${c.v&&c.p?`<small>✓ ${esc(c.p)} · ${esc(quando(c.t))}</small>`:""}</span></label>`}).join("")}</section>`}).join("");
+ const p=tot?Math.round(ok/tot*100):0;
+ $("pct").textContent=p+"%";$("pbar").style.width=p+"%";
+ $("cnt").textContent=`${ok} de ${tot} tarefas`;
+ $("feitas").textContent=`${etOk} de ${ETAPAS.length} etapas concluídas`;
+ const hoje=new Date();hoje.setHours(0,0,0,0);
+ const d=Math.round((PRAZO-hoje)/864e5);
+ $("dias").textContent=d>1?`Faltam ${d} dias`:d===1?"Falta 1 dia":d===0?"Prazo é hoje":`Prazo passou há ${-d} dia(s)`;
+}
+
+$("lista").addEventListener("change",async ev=>{
+ const x=ev.target;if(!x.dataset||!x.dataset.e||!db)return;
+ if(!sel.value){x.checked=!x.checked;$("status").textContent="Escolha seu nome acima antes de marcar.";sel.focus();return}
+ const id=x.dataset.e,i=+x.dataset.i,e=ETAPAS.find(k=>k.id===id);
+ const c=e.s.map((_,k)=>{const o=(estado[id]&&estado[id].c||[])[k];return o?{v:!!o.v,p:o.p||"",t:o.t||0}:{v:false,p:"",t:0}});
+ c[i]={v:x.checked,p:sel.value,t:Date.now()};
+ estado[id]={c};render();
+ try{await db.doc("etapas/"+id).set({c});$("status").textContent="Salvo ✓"}
+ catch(err){$("status").textContent="Não foi possível salvar. Tente de novo."}
+});
+
+render();
+const SB_URL="__SB_URL__",SB_KEY="__SB_KEY__";
+const ID=(e,i)=>e+"_"+i;
+function aplicar(rows){estado={};rows.forEach(r=>{const [e,i]=[r.id.slice(0,r.id.lastIndexOf("_")),+r.id.slice(r.id.lastIndexOf("_")+1)];(estado[e]=estado[e]||{c:[]}).c[i]={v:r.feito,p:r.por||"",t:r.em?Date.parse(r.em):0}})}
+let linhas=[];
+(async()=>{
+ if(SB_URL.startsWith("__")){$("status").textContent="App em configuração. Volte em alguns minutos.";return}
+ const t=setTimeout(()=>{$("status").textContent="Demorando para conectar… verifique a internet."},10000);
+ const sb=supabase.createClient(SB_URL,SB_KEY);
+ const carregar=async()=>{const {data,error}=await sb.from("viamao_tarefas").select("*");clearTimeout(t);
+  if(error){$("status").textContent="Não foi possível carregar. Atualize a página.";return}
+  linhas=data;aplicar(linhas);db=sb;$("status").textContent="Atualizado em tempo real.";render()};
+ await carregar();
+ db={doc:p=>({set:async v=>{const id=p.split("/")[1];
+   const e=ETAPAS.find(k=>k.id===id);const c=v.c;const muda=[];
+   c.forEach((x,i)=>{const o=(linhas.find(r=>r.id===ID(id,i))||{});if(!!o.feito!==!!x.v)muda.push({id:ID(id,i),feito:x.v,por:x.p,em:new Date(x.t).toISOString()})});
+   for(const m of muda){const {error}=await sb.from("viamao_tarefas").update({feito:m.feito,por:m.por,em:m.em}).eq("id",m.id);if(error)throw error;
+    const r=linhas.find(r=>r.id===m.id);if(r)Object.assign(r,m)}}})};
+ render();
+ let obs={};
+ const showObs=()=>{const t=(obs.texto||"").trim();$("obsTxt").textContent=t||"Nenhuma observação por enquanto.";$("obsTxt").classList.toggle("vazio",!t);$("obsMeta").textContent=obs.em?"Atualizado em "+quando(Date.parse(obs.em)):""};
+ const lerObs=async()=>{const {data}=await sb.from("viamao_avisos").select("*").eq("id",1).maybeSingle();obs=data||{};showObs()};
+ await lerObs();
+ sb.channel("viamao").on("postgres_changes",{event:"*",schema:"public",table:"viamao_tarefas"},carregar)
+   .on("postgres_changes",{event:"*",schema:"public",table:"viamao_avisos"},lerObs).subscribe();
+ $("obsEditar").hidden=false;
+ $("obsEditar").onclick=()=>{$("obsIn").value=obs.texto||"";$("obsEd").hidden=false;$("obsEditar").hidden=true;$("obsIn").focus()};
+ $("obsCanc").onclick=()=>{$("obsEd").hidden=true;$("obsEditar").hidden=false};
+ $("obsSalvar").onclick=async()=>{const pin=$("obsPin").value.trim();const texto=$("obsIn").value.slice(0,4000);
+  const {error}=await sb.rpc("viamao_salvar_aviso",{p_pin:pin,p_texto:texto});
+  if(error){$("status").textContent="Código incorreto. Só o Jedson pode editar as observações.";return}
+  $("obsEd").hidden=true;$("obsEditar").hidden=false;$("status").textContent="Observação salva ✓";lerObs()};
+})();
+}
+</script>
+</body>
+</html>
