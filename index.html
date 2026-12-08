@@ -191,12 +191,14 @@ let linhas=[];
  await lerObs();
  sb.channel("viamao").on("postgres_changes",{event:"*",schema:"public",table:"viamao_tarefas"},carregar)
    .on("postgres_changes",{event:"*",schema:"public",table:"viamao_avisos"},lerObs).subscribe();
- $("obsEditar").hidden=location.hash!=="#jedson";
+ const souJ=()=>/jedson/i.test(location.hash+location.search);
+ $("obsEditar").hidden=!souJ();
+ addEventListener("hashchange",()=>{$("obsEditar").hidden=!souJ()});
  $("obsEditar").onclick=()=>{$("obsIn").value=obs.texto||"";$("obsEd").hidden=false;$("obsEditar").hidden=true;$("obsIn").focus()};
  $("obsCanc").onclick=()=>{$("obsEd").hidden=true;$("obsEditar").hidden=false};
  $("obsSalvar").onclick=async()=>{const pin="2312";const texto=$("obsIn").value.slice(0,4000);
   const {error}=await sb.rpc("viamao_salvar_aviso",{p_pin:pin,p_texto:texto});
-  if(error){$("status").textContent="Não foi possível salvar. Tente de novo.";return}
+  if(error){$("status").textContent="Erro ao salvar: "+(error.message||"tente de novo");return}
   $("obsEd").hidden=true;$("obsEditar").hidden=false;$("status").textContent="Observação salva ✓";lerObs()};
 })();
 }
