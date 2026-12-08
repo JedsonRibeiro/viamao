@@ -97,7 +97,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px;bo
   <h2>📌 Observações do Jedson</h2>
   <p id="obsTxt" class="vazio">Nenhuma observação por enquanto.</p>
   <div class="obsm" id="obsMeta"></div>
-  <div id="obsEd" hidden><input id="obsPin" type="password" inputmode="numeric" placeholder="Código do Jedson" style="font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:10px;width:180px;min-height:44px"><textarea id="obsIn" placeholder="Escreva aqui avisos ou orientações para todos…"></textarea>
+  <div id="obsEd" hidden><textarea id="obsIn" placeholder="Escreva aqui avisos ou orientações para todos…"></textarea>
   <button class="btn" id="obsSalvar" type="button">Salvar</button><button class="btn sec" id="obsCanc" type="button">Cancelar</button></div>
   <button class="btn sec" id="obsEditar" type="button" style="margin-left:0" hidden>Editar observações</button>
 </section>
@@ -191,12 +191,12 @@ let linhas=[];
  await lerObs();
  sb.channel("viamao").on("postgres_changes",{event:"*",schema:"public",table:"viamao_tarefas"},carregar)
    .on("postgres_changes",{event:"*",schema:"public",table:"viamao_avisos"},lerObs).subscribe();
- $("obsEditar").hidden=false;
+ $("obsEditar").hidden=location.hash!=="#jedson";
  $("obsEditar").onclick=()=>{$("obsIn").value=obs.texto||"";$("obsEd").hidden=false;$("obsEditar").hidden=true;$("obsIn").focus()};
  $("obsCanc").onclick=()=>{$("obsEd").hidden=true;$("obsEditar").hidden=false};
- $("obsSalvar").onclick=async()=>{const pin=$("obsPin").value.trim();const texto=$("obsIn").value.slice(0,4000);
+ $("obsSalvar").onclick=async()=>{const pin="2312";const texto=$("obsIn").value.slice(0,4000);
   const {error}=await sb.rpc("viamao_salvar_aviso",{p_pin:pin,p_texto:texto});
-  if(error){$("status").textContent="Código incorreto. Só o Jedson pode editar as observações.";return}
+  if(error){$("status").textContent="Não foi possível salvar. Tente de novo.";return}
   $("obsEd").hidden=true;$("obsEditar").hidden=false;$("status").textContent="Observação salva ✓";lerObs()};
 })();
 }
