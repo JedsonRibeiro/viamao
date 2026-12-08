@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 .wrap{max-width:720px;margin:0 auto;padding:20px max(4vw,14px) 48px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -167,7 +167,7 @@ $("lista").addEventListener("change",async ev=>{
 });
 
 render();
-const SB_URL="__SB_URL__",SB_KEY="__SB_KEY__";
+const SB_URL="https://hsbhnoniurvfhpcaseqc.supabase.co",SB_KEY="sb_publishable_CfEhC5rKE2tbDPeWDj5xWg_sh4E_ujk";
 const ID=(e,i)=>e+"_"+i;
 function aplicar(rows){estado={};rows.forEach(r=>{const [e,i]=[r.id.slice(0,r.id.lastIndexOf("_")),+r.id.slice(r.id.lastIndexOf("_")+1)];(estado[e]=estado[e]||{c:[]}).c[i]={v:r.feito,p:r.por||"",t:r.em?Date.parse(r.em):0}})}
 let linhas=[];
