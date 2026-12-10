@@ -199,7 +199,7 @@ let linhas=[];
  $("obsCanc").onclick=()=>{$("obsEd").hidden=true;$("obsEditar").hidden=false};
  $("obsSalvar").onclick=async()=>{const pin="2312";const texto=$("obsIn").value.slice(0,4000);
   let {data:d,error}=await sb.from("viamao_avisos").update({texto,em:new Date().toISOString()}).eq("id",1).select();
-  if(!error&&(!d||!d.length)){const r=await sb.rpc("viamao_salvar_aviso",{p_pin:pin,p_texto:texto});error=r.error}
+  if(error||!d||!d.length){const r=await sb.rpc("viamao_salvar_aviso",{p_pin:pin,p_texto:texto});error=r.error}
   if(error){$("status").textContent="Erro ao salvar: "+(error.message||"tente de novo");return}
   $("obsEd").hidden=true;$("obsEditar").hidden=false;$("status").textContent="Observação salva ✓";lerObs()};
 })();
